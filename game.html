@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焰的十四日</title>
+<meta name="claude:search" content="一款中文網頁文字冒險遊戲，玩家以魔法少女焰的視角度過十四天，每天分為校內、放學、夜晚三個階段，選擇行動來提升與圓的羈絆、在回合制戰鬥中狩獵魔女、守護同伴，絕境時可以倒轉時間。第十四天後迎來瓦爾普吉斯之夜，共十種結局含一個隱藏結局。深夜紫色的時鐘與靈魂寶石風格，類似養成模擬與多結局視覺小說。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe9f8,#110c1d);--panel:light-dark(#ffffff,#1d1630);--line:light-dark(#d9cfea,#33284d);--ink:light-dark(#1c1430,#ece6f7);--mute:light-dark(#5f5378,#a99cc4);--vio:light-dark(#6a46b8,#a585ee);--pink:light-dark(#c23f7a,#f39bc2);--red:light-dark(#b8263d,#ff6b7d);--gold:light-dark(#9a6a00,#f0c766)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif TC",serif;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#title{min-height:100vh;display:grid;place-items:center;padding:32px 16px;background:#0d0818;color:#ece6f7;position:relative;overflow:hidden}
+#title .wrap{position:relative;z-index:1;text-align:center;max-width:560px}
+#title h1{font-size:clamp(40px,9vw,72px);font-weight:900;letter-spacing:.04em}
+#title p{color:#c8bce0;margin:14px auto 0}
+#title .clock{position:absolute;inset:0;margin:auto;width:min(110vw,820px);height:min(110vw,820px);opacity:.5;pointer-events:none}
+#title .clock .hand{transform-origin:200px 200px;animation:spin 60s linear infinite}
+#title .clock .hand2{transform-origin:200px 200px;animation:spin 8s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tbtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px}
+.big{min-height:48px;padding:10px 26px;border-radius:999px;border:1px solid #a585ee;background:#a585ee;color:#140d24;font-weight:700}
+.big.ghost{background:transparent;color:#ece6f7}
+#loopinfo{font-size:14px;color:#a99cc4;margin-top:18px}
+</style>
+<section id="title">
+  <svg class="clock" viewBox="0 0 400 400" aria-hidden="true">
+    <circle cx="200" cy="200" r="190" fill="none" stroke="#6b4fb0" stroke-width="2"/>
+    <circle cx="200" cy="200" r="168" fill="none" stroke="#6b4fb0" stroke-width="1" stroke-dasharray="2 10"/>
+    <circle cx="200" cy="200" r="120" fill="none" stroke="#f39bc2" stroke-width="1" opacity=".6"/>
+    <g id="ticks"></g>
+    <g class="hand"><line x1="200" y1="200" x2="200" y2="48" stroke="#a585ee" stroke-width="4" stroke-linecap="round"/></g>
+    <g class="hand2"><line x1="200" y1="200" x2="200" y2="92" stroke="#f39bc2" stroke-width="3" stroke-linecap="round"/></g>
+    <circle cx="200" cy="200" r="8" fill="#a585ee"/>
+  </svg>
+  <div class="wrap">
+    <h1>焰的十四日</h1>
+    <p>沙漏再一次倒轉。距離瓦爾普吉斯之夜還有十四天。<br>這一次，一定要讓她活著看見黎明。</p>
+    <div class="tbtns">
+      <button class="big" id="bNew">開始新的輪迴</button>
+      <button class="big ghost hide" id="bCont">繼續上次</button>
+      <button class="big ghost" id="bHow">玩法說明</button>
+    </div>
+    <div id="loopinfo"></div>
+  </div>
+</section>
+
+<style>
+#game{max-width:1180px;margin:0 auto;padding:16px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding:8px 0 14px;border-bottom:1px solid var(--line)}
+.top h2{font-size:clamp(28px,5vw,40px)}
+.top .sub{color:var(--mute);font-size:14px}
+#pips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pip{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--vio);display:grid;place-items:center;font-size:11px;color:var(--mute)}
+.pip.past{background:var(--vio);color:var(--bg)}
+.pip.now{background:var(--pink);border-color:var(--pink);color:#140d24;font-weight:700;transform:scale(1.15)}
+.pip.w{width:auto;padding:0 8px;border-radius:6px;border-color:var(--red);color:var(--red);font-weight:700}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="game" class="hide">
+  <div class="top">
+    <div>
+      <h2 id="dayT">第 1 天</h2>
+      <div class="sub" id="daySub"></div>
+    </div>
+    <div id="pips"></div>
+  </div>
+  <div class="grid">
+
+<style>
+.side{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.gem{display:flex;gap:14px;align-items:center}
+.gem svg{width:78px;flex:none}
+.gem b{font-size:28px;font-family:"Noto Serif TC",serif}
+.gem .lbl{font-size:14px;color:var(--mute)}
+.seedbtn{margin-top:12px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--vio);background:transparent;font-weight:700}
+.seedbtn:disabled{opacity:.4;cursor:not-allowed}
+.bar{margin:10px 0}
+.bar .h{display:flex;justify-content:space-between;font-size:14px}
+.bar .t{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar .f{height:100%;border-radius:4px;transition:width .4s}
+.ally{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.ally:first-of-type{border-top:0}
+.ally .s{color:var(--mute)}
+.ally .s.bad{color:var(--red)}
+.ally .s.good{color:var(--vio)}
+.card h3{font-size:17px;margin-bottom:6px}
+</style>
+    <aside class="side">
+      <div class="card">
+        <div class="gem">
+          <svg viewBox="0 0 80 110" aria-hidden="true">
+            <path d="M40 6 L66 40 L40 104 L14 40 Z" id="gemBody" fill="#a585ee" stroke="var(--ink)" stroke-width="2"/>
+            <path d="M14 40 L66 40 M40 6 L30 40 L40 104 M40 6 L50 40 L40 104" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.5"/>
+            <ellipse cx="32" cy="26" rx="5" ry="9" fill="#fff" opacity=".5" transform="rotate(-30 32 26)"/>
+          </svg>
+          <div><div class="lbl">靈魂寶石污濁</div><b id="polT">0%</b><div class="lbl" id="seedT">悲嘆之種 ×0</div></div>
+        </div>
+        <button class="seedbtn" id="bSeed">使用悲嘆之種淨化</button>
+      </div>
+      <div class="card" id="stats"></div>
+      <div class="card"><h3>魔法少女們</h3><div id="allies"></div></div>
+    </aside>
+
+<style>
+.scene{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,30px);min-height:440px;display:flex;flex-direction:column}
+.phase{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.phase span{padding:4px 14px;border-radius:999px;font-size:14px;border:1px solid var(--line);color:var(--mute)}
+.phase span.on{background:var(--vio);border-color:var(--vio);color:var(--bg);font-weight:700}
+#text p{margin:0 0 12px;max-width:66ch}
+#text p.q{border-left:3px solid var(--pink);padding-left:12px;color:var(--ink)}
+#text p.r{color:var(--vio);font-weight:500}
+#text p.warn{color:var(--red);font-weight:500}
+#text .fx{display:inline-block;font-size:14px;color:var(--mute)}
+#choices{margin-top:auto;padding-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.ch{text-align:left;min-height:56px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);transition:border-color .15s,transform .15s}
+.ch:hover:not(:disabled){border-color:var(--pink);transform:translateY(-2px)}
+.ch b{display:block;font-weight:700}
+.ch small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
+.ch:disabled{opacity:.4;cursor:not-allowed}
+.ch.main{background:var(--vio);border-color:var(--vio);color:var(--bg)}
+.ch.main small{color:var(--bg);opacity:.8}
+#text{animation:fade .35s ease}
+.bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bh b{font-family:"Noto Serif TC",serif;font-size:22px}
+.bhp{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}
+.bhp div{height:100%;background:var(--red);transition:width .35s}
+.bst{display:flex;flex-wrap:wrap;gap:6px;font-size:14px;margin-bottom:10px}
+.bst span{padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.bst span.hot{border-color:var(--red);color:var(--red);font-weight:700}
+.bst span.ts{border-color:var(--vio);color:var(--vio);font-weight:700}
+.blog{border-top:1px solid var(--line);padding-top:10px}
+.blog p{margin:0 0 6px!important;font-size:15px}
+.blog p:last-child{color:var(--ink);font-weight:500}
+.blog p:not(:last-child){color:var(--mute)}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+</style>
+    <section class="scene">
+      <div class="phase" id="phase"></div>
+      <div id="text"></div>
+      <div id="choices"></div>
+    </section>
+  </div>
+</main>
+
+<style>
+#end{position:fixed;inset:0;background:#0d0818;color:#ece6f7;overflow:auto;z-index:5;padding:40px 16px}
+#end .in{max-width:720px;margin:0 auto}
+#end .kind{color:#f39bc2;font-size:15px}
+#end h2{font-size:clamp(34px,7vw,56px);margin:8px 0 22px}
+#end p{color:#d8cfee;margin:0 0 14px}
+#gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:28px 0}
+#gal div{border:1px solid #33284d;border-radius:10px;padding:10px 12px;font-size:14px;color:#6f6390}
+#gal div.got{border-color:#a585ee;color:#ece6f7}
+#gal div.cur{background:#a585ee;color:#140d24;font-weight:700}
+#how{position:fixed;inset:0;background:rgba(10,6,20,.8);display:grid;place-items:center;padding:16px;z-index:6}
+#how .card{max-width:560px;max-height:90vh;overflow:auto;color:var(--ink)}
+#how li{margin-bottom:6px}
+</style>
+<section id="end" class="hide"><div class="in">
+  <div class="kind" id="endKind"></div>
+  <h2 id="endT"></h2>
+  <div id="endText"></div>
+  <h3 style="font-size:18px;margin-top:30px">已見證的結局</h3>
+  <div id="gal"></div>
+  <div class="tbtns" style="justify-content:flex-start">
+    <button class="big" id="bLoop">轉動沙漏，再一次</button>
+    <button class="big ghost" id="bTitle">回到標題</button>
+  </div>
+</div></section>
+
+<style>
+#rw{position:fixed;inset:0;z-index:7;background:#0d0818;color:#ece6f7;display:grid;place-items:center;text-align:center}
+#rw svg{width:min(70vw,360px)}
+#rw .h1{transform-origin:100px 100px;animation:back .5s linear infinite}
+#rw .h2{transform-origin:100px 100px;animation:back 3s linear infinite}
+@keyframes back{to{transform:rotate(-360deg)}}
+#rw p{font-family:"Noto Serif TC",serif;font-size:clamp(28px,6vw,44px);margin:18px 0 4px;animation:fade 1s ease}
+#rw small{color:#a99cc4;font-size:16px}
+</style>
+<div id="rw" class="hide"><div>
+  <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="#a585ee" stroke-width="2"/><circle cx="100" cy="100" r="78" fill="none" stroke="#6b4fb0" stroke-dasharray="2 8"/><path d="M76 46 h48 l-24 54 l24 54 h-48 l24 -54 Z" fill="none" stroke="#f39bc2" stroke-width="2"/><g class="h1"><line x1="100" y1="100" x2="100" y2="22" stroke="#a585ee" stroke-width="3" stroke-linecap="round"/></g><g class="h2"><line x1="100" y1="100" x2="100" y2="44" stroke="#f39bc2" stroke-width="3" stroke-linecap="round"/></g></svg>
+  <p>時間，倒轉。</p><small id="rwN"></small>
+</div></div>
+
+<div id="how" class="hide"><div class="card">
+  <h3 style="font-size:24px;margin-bottom:10px">玩法說明</h3>
+  <ul style="padding-left:20px">
+    <li>共 14 天，每天有<b>校內、放學、夜晚</b>三個階段，每個階段選一個行動。第 14 天夜晚過後，瓦爾普吉斯之夜來臨。</li>
+    <li><b>圓的羈絆</b>越高，她越願意相信你；<b>契約危機</b>是丘比說服圓訂契約的進度，滿了就會發生不可挽回的事。</li>
+    <li>使用魔法與戰鬥會讓<b>靈魂寶石污濁</b>，到 100% 焰會墮落。狩獵魔女得到的<b>悲嘆之種</b>可以隨時淨化。</li>
+    <li><b>軍火</b>是焰的主要戰力。麻美、沙耶香、杏子能否活到最後，決定瓦爾普吉斯之夜的勝算。</li>
+    <li>瓦爾普吉斯之夜是舞台裝置的魔女，有史以來最兇惡的魔女。普通人只會把她當成一場超級颱風。</li>
+    <li><b>戰鬥</b>是回合制：手槍不耗資源；爆破要消耗軍火；時間停止會讓魔女錯過一次攻擊，下一擊威力 1.8 倍，但會污濁靈魂寶石。魔女蓄力時記得防禦或停止時間。同伴會自動攻擊。</li>
+    <li>某些戰鬥有回合限制：醫院的魔女要在麻美出事前打倒；瓦爾普吉斯之夜會在第 12 回合翻轉成正位。</li>
+    <li>走到絕境時，你可以<b>發動時間倒轉</b>，帶著一點軍火回到第 1 天。但每倒轉一次，圓身上纏繞的因果就會更重。</li>
+    <li>如果圓訂下了契約，你們會並肩作戰，但她的靈魂寶石也會開始污濁……</li>
+    <li>共有 10 種結局，其中一個是隱藏結局。</li>
+  </ul>
+  <button class="big" id="bHowX" style="margin-top:10px">明白了</button>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const cl=v=>Math.max(0,Math.min(100,Math.round(v)));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const KEY='homura14_v1';
+const GOD_LOOPS=4; // 第五次輪迴起，因果量才足以讓圓成為概念
+let META={loops:0,got:[]};
+try{const m=JSON.parse(localStorage.getItem(KEY+'_meta'));if(m)META=m}catch(e){}
+const saveMeta=()=>{try{localStorage.setItem(KEY+'_meta',JSON.stringify(META))}catch(e){}};
+let S=null,B=null;
+const save=()=>{try{if(S&&!B)localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const PH=['校內','放學','夜晚'];
+
+$('#ticks').innerHTML=Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<line x1="${200+175*Math.sin(a)}" y1="${200-175*Math.cos(a)}" x2="${200+188*Math.sin(a)}" y2="${200-188*Math.cos(a)}" stroke="#a585ee" stroke-width="3"/>`}).join('');
+
+function newGame(){
+  const bonus=Math.min(META.loops,5)*5;
+  S={day:1,phase:0,hp:100,pol:10,seeds:1,arms:25+bonus,bond:5,crisis:10+Math.min(META.loops,5)*2,study:30,
+    mami:{met:false,alive:true,trust:10},sayaka:{st:'human',mind:50},kyoko:{met:false,alive:true,trust:0},
+    madoka:{mg:false,pol:0},f:{},done:{}};
+  B=null;save();show$('game');enter();
+}
+function show$(id){['title','game','end'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id));window.scrollTo(0,0)}
+
+// ---------- rendering ----------
+function bar(n,v,c){return `<div class="bar"><div class="h"><span>${n}</span><span>${v}</span></div><div class="t"><div class="f" style="width:${v}%;background:${c}"></div></div></div>`}
+function render(){
+  $('#dayT').textContent=S.f.walp?'瓦爾普吉斯之夜':`第 ${S.day} 天`;
+  $('#daySub').textContent=`第 ${META.loops+1} 次輪迴`+(S.f.walp?'':`　距離瓦爾普吉斯之夜還有 ${15-S.day} 天`)+(META.loops?'　圓身上的因果線又多了幾圈':'');
+  $('#pips').innerHTML=Array.from({length:14},(_,i)=>`<span class="pip ${i+1<S.day||S.f.walp?'past':i+1===S.day?'now':''}">${i+1}</span>`).join('')+'<span class="pip w">W</span>';
+  $('#phase').innerHTML=B?`<span class="on">戰鬥</span>`:PH.map((p,i)=>`<span class="${i===S.phase&&!S.f.walp?'on':''}">${p}</span>`).join('');
+  $('#polT').textContent=S.pol+'%';
+  $('#polT').style.color=S.pol>=70?'var(--red)':'';
+  $('#seedT').textContent=`悲嘆之種 ×${S.seeds}`;
+  const t=S.pol/100;
+  $('#gemBody').setAttribute('fill',`rgb(${Math.round(165-140*t)},${Math.round(133-120*t)},${Math.round(238-200*t)})`);
+  $('#bSeed').disabled=!S.seeds||S.pol<=0;
+  $('#stats').innerHTML=bar('體力',S.hp,'var(--vio)')+bar('軍火',S.arms,'var(--gold)')+bar('圓的羈絆',S.bond,'var(--pink)')+(S.madoka.mg?bar('圓的靈魂寶石污濁',S.madoka.pol,'var(--red)'):bar('契約危機',S.crisis,'var(--red)'))+bar('學業',S.study,'var(--mute)');
+  const sy={human:['一般人',''],mg:['魔法少女','good'],witch:['已魔女化','bad'],dead:['已逝','bad'],safe:['一般人（安心）','good']}[S.sayaka.st];
+  $('#allies').innerHTML=
+    `<div class="ally"><span>鹿目圓</span><span class="s ${S.madoka.mg?'bad':'good'}">${S.madoka.mg?'魔法少女・污濁 '+S.madoka.pol+'%':'一般人'}</span></div>`+
+    `<div class="ally"><span>巴麻美</span><span class="s ${S.mami.alive?'good':'bad'}">${!S.mami.alive?'已逝':S.mami.met?'信任 '+S.mami.trust:'未相識'}</span></div>`+
+    `<div class="ally"><span>美樹沙耶香</span><span class="s ${sy[1]}">${sy[0]}${S.sayaka.st==='mg'?'・心 '+S.sayaka.mind:''}</span></div>`+
+    `<div class="ally"><span>佐倉杏子</span><span class="s ${S.kyoko.alive?'good':'bad'}">${!S.kyoko.alive?'已逝':S.kyoko.met?'信任 '+S.kyoko.trust:'未相識'}</span></div>`;
+}
+function paint(html,choices){
+  render();
+  const el=$('#text');el.style.animation='none';el.offsetHeight;el.style.animation='';
+  el.innerHTML=html;$('#choices').innerHTML='';
+  choices.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='ch'+(c.main?' main':'');b.disabled=!!c.dis;
+    b.innerHTML=`<b>${c.label}</b>${c.sub?`<small>${c.sub}</small>`:''}`;
+    b.addEventListener('click',c.fn);$('#choices').appendChild(b);
+  });
+}
+function show(paras,choices){
+  paint(paras.filter(Boolean).map(p=>typeof p==='string'?`<p>${p}</p>`:`<p class="${p[0]}">${p[1]}</p>`).join(''),choices);
+  save();
+}
+const cont=fn=>[{label:'繼續',main:true,fn}];
+function fx(o){
+  const names={hp:'體力',pol:'污濁',arms:'軍火',bond:'羈絆',crisis:'契約危機',study:'學業',seeds:'悲嘆之種'};
+  const out=[];
+  for(const k in o){const v=Math.round(o[k]);if(!v)continue;
+    if(k==='seeds')S.seeds=Math.max(0,S.seeds+v);else S[k]=cl(S[k]+v);
+    out.push(`${names[k]} ${v>0?'+':''}${v}`)}
+  return out.length?['r',out.join('　')]:null;
+}
+const tr=(who,v)=>{who.trust=cl(who.trust+v);return v};
+const allyCount=()=>(S.mami.alive&&S.mami.met?1:0)+(S.kyoko.alive&&S.kyoko.met?1:0)+(S.sayaka.st==='mg'?1:0);
+
+// ---------- battle system ----------
+// cfg: {name, hp, atk, allies:[{n,dmg,madoka}], boss, turns, timeoutText, intro, onEnd(result)->paras|undefined, event:{turn,run}}
+function battle(cfg){
+  B={...cfg,max:cfg.hp,turn:1,next18:false,charge:false,tanker:!!cfg.boss,log:[cfg.intro||`${cfg.name}的結界展開了。`]};
+  bDraw();
+}
+function bDraw(){
+  const pct=Math.max(0,B.hp/B.max*100);
+  const tags=[`<span>回合 ${B.turn}${B.turns?' / '+B.turns:''}</span>`];
+  if(B.next18)tags.push('<span class="ts">時間停止的餘韻：下一擊 ×1.8</span>');
+  if(B.charge)tags.push('<span class="hot">魔女正在蓄力！</span>');
+  if(B.flip)tags.push('<span class="hot">正在翻轉</span>');
+  if(B.allies.length)tags.push(`<span>同伴：${B.allies.map(a=>a.n).join('、')}</span>`);
+  const big=B.boss?6:4;
+  paint(`<div class="bh"><b>${B.name}</b><span>${Math.max(0,Math.ceil(B.hp))} / ${B.max}</span></div><div class="bhp"><div style="width:${pct}%"></div></div><div class="bst">${tags.join('')}</div><div class="blog">${B.log.slice(-5).map(l=>`<p>${l}</p>`).join('')}</div>`,[
+    {label:'手槍射擊',sub:'傷害小，不消耗資源',fn:()=>bAct('gun')},
+    {label:'爆破攻擊',sub:`軍火 -${big}，傷害大`,dis:S.arms<big,fn:()=>bAct('bomb')},
+    {label:'時間停止',sub:'魔女錯過這回合，下一擊 ×1.8，污濁 +8',dis:B.next18,fn:()=>bAct('stop')},
+    {label:'防禦閃避',sub:'普通攻擊傷害 -35%，蓄力攻擊 -55%',fn:()=>bAct('def')},
+    ...(B.boss?[{label:'油罐車衝撞',sub:'僅一次，軍火 -20，毀滅性傷害',dis:!B.tanker||S.arms<20,fn:()=>bAct('tank')}]:[]),
+    ...(!B.boss&&!B.turns?[{label:'撤退',sub:'放棄戰鬥，污濁 +5',fn:()=>bEnd('run')}]:[]),
+  ]);
+}
+function bAct(k){
+  const mult=(B.next18?1.8:1)*(S.study>=60?1.1:1);
+  let d=0,skip=false;
+  if(k==='stop'){S.pol=cl(S.pol+8);B.next18=true;skip=true;B.log.push('你轉動盾牌，世界靜止了。你在凝固的時間裡布置好下一擊。');}
+  else{
+    if(k==='gun')d=R(6,10);
+    if(k==='bomb'){const c=B.boss?6:4;S.arms=cl(S.arms-c);d=B.boss?R(30,45):R(18,26)}
+    if(k==='tank'){S.arms=cl(S.arms-20);B.tanker=false;d=R(85,110)}
+    if(k==='def')B.def=true;
+    if(d){d=Math.round(d*mult);B.hp-=d;B.next18=false;
+      B.log.push({gun:`你連開數槍，造成 ${d} 點傷害。`,bomb:`炸藥在魔女身上爆開，造成 ${d} 點傷害。`,tank:`油罐車撞進魔女的身體，火柱沖天！造成 ${d} 點傷害。`}[k]+(mult>=1.8?'（時停加成）':''));}
+    if(k==='def')B.log.push('你壓低身子，準備閃避下一波攻擊。');
+  }
+  if(S.pol>=100){B=null;return despair('pol')}
+  // allies act when time flows
+  if(!skip&&B.allies.length&&B.hp>0){
+    let tot=0;B.allies.forEach(a=>{tot+=Math.round(a.dmg*(.8+Math.random()*.4)*(S.f.council&&B.boss?1.3:1));if(a.madoka)S.madoka.pol=cl(S.madoka.pol+3)});
+    B.hp-=tot;B.log.push(`同伴們的攻擊造成 ${tot} 點傷害。`);
+  }
+  if(B.hp<=0)return bEnd('win');
+  if(B.boss&&!B.flip&&B.hp<B.max/2){B.flip=true;B.atk+=4;B.log.push('瓦爾普吉斯之夜的笑聲變得更尖銳了。她開始慢慢翻轉。')}
+  // enemy turn
+  if(skip){B.log.push('時間恢復流動。魔女什麼也沒察覺到。')}
+  else{
+    let dmg,big=false;
+    if(B.charge){dmg=Math.round(B.atk*2.6);B.charge=false;big=true;B.log.push('魔女釋放了蓄積的力量！')}
+    else if(B.boss?B.turn%3===2:Math.random()<.25){B.charge=true;dmg=0;B.log.push(B.boss?'天空中的齒輪開始加速轉動。':'魔女的身體開始膨脹，似乎在蓄積力量……')}
+    else dmg=R(Math.round(B.atk*.7),Math.round(B.atk*1.3));
+    if(dmg){if(B.def)dmg=Math.round(dmg*(big?.45:.65));S.hp=cl(S.hp-dmg);B.log[B.log.length-1]+=(B.def?'你閃開了一部分，':'')+`受到 ${dmg} 點傷害。`}
+  }
+  B.def=false;
+  if(S.hp<=0)return bEnd('lose');
+  B.turn++;
+  if(B.turns&&B.turn>B.turns)return bEnd('timeout');
+  if(B.event&&B.turn===B.event.turn&&!B.evDone){B.evDone=true;return B.event.run()}
+  bDraw();
+}
+function bEnd(r){const c=B;B=null;const p=c.onEnd(r);if(p)show(p.filter(Boolean),cont(c.after||next))}
+const resumeBattle=()=>bDraw();
+
+// ordinary witch hunt
+const WITCHES=['薔薇園的魔女','影之魔女','旋轉木馬的魔女','剪紙的魔女','地下道的歌唱魔女','空教室的魔女','玩具箱的魔女','鐘塔的魔女'];
+function hunt(allies,night,label){
+  const w=pick(WITCHES);
+  battle({name:w,hp:Math.round((50+S.day*7)*(night?1.25:1)),atk:Math.round((4+S.day*.5)*(night?1.25:1)),allies,
+    intro:(label?`你和${label}一起踏進了${w}的結界。`:`你獨自踏進了${w}的結界。`),
+    onEnd:r=>{
+      if(r==='win'){const s=allies.length&&Math.random()<.35?2:1;return[`${w}消散了，留下一顆悲嘆之種。`,fx({seeds:s,pol:4,arms:-1})]}
+      if(r==='run')return['你停止時間脫離了結界。',fx({pol:5})];
+      S.hp=Math.max(S.hp,8);return[['warn','你撐不住了，只能拖著身體逃出結界。靈魂寶石明顯黯淡了下來。'],fx({pol:14})];
+    }});
+}
+const huntAllies={
+  mami:()=>[{n:'麻美',dmg:9+S.mami.trust/8}],
+  kyoko:()=>[{n:'杏子',dmg:9+S.kyoko.trust/8}],
+  sayaka:()=>[{n:'沙耶香',dmg:7+S.sayaka.mind/12}],
+  madoka:()=>[{n:'圓',dmg:22,madoka:true}],
+};
+
+// ---------- daily actions ----------
+const MADOKA={
+  lo:['圓有點緊張地回應你的招呼，但還是小聲說了「早安」。','你提醒她今天的數學有小考。她愣了一下，然後笑著道謝。','你們並肩走過走廊。誰也沒說話，可是她沒有走開。'],
+  mid:['圓說起昨晚弟弟把牛奶打翻的事，講到一半自己先笑了出來。','她問你為什麼總是一個人吃午餐。你說習慣了，她就把椅子搬到你旁邊。','她把自己畫的筆記本塗鴉給你看，是一個穿著蓬蓬裙的魔法少女。你的心揪了一下。'],
+  hi:['圓把便當裡的煎蛋卷夾到你的盒子裡：「焰同學，要好好吃飯喔。」','她說：「感覺好像很久以前就認識你了。」你低下頭，假裝在整理書包。','午休時她靠在頂樓的欄杆上，說想變成能幫上別人的人。你握緊了手，告訴她現在這樣就已經足夠了。']
+};
+const tier=()=>S.bond<30?'lo':S.bond<60?'mid':'hi';
+const canFight=()=>S.hp<15;
+const ACT=[
+ [ // 校內
+  {n:'去找圓說話',d:'羈絆上升，危機下降',run:()=>[pick(MADOKA[tier()]),fx({bond:R(6,9),crisis:S.madoka.mg?0:-3})]},
+  {n:'分給圓悲嘆之種',d:'淨化圓的靈魂寶石',if:()=>S.madoka.mg,dis:()=>!S.seeds,run:()=>{S.madoka.pol=cl(S.madoka.pol-40);return['你在樓梯間把悲嘆之種壓在圓的寶石上。粉紅色的光一點一點亮了回來。','「謝謝你，焰同學。可是你自己也要用喔？」',['r','圓的污濁 -40'],fx({seeds:-1,bond:3})]}},
+  {n:'認真上課',d:'學業上升，稍作休息',run:()=>[pick(['你把三角函數的證明寫得一絲不苟。這些課你早就上過好幾遍了。','老師點你回答問題，你流暢地答完，全班一陣驚嘆。圓在旁邊偷偷拍手。','你在筆記角落計算著瓦爾普吉斯之夜的抵達路徑，然後又把注意力拉回黑板。']),fx({study:8,hp:5})]},
+  {n:'在頂樓監視丘比',d:'危機下降，消耗少許魔力',if:()=>!S.madoka.mg,run:()=>['你在頂樓的水塔後方等候。那隻白色的生物果然出現了，正朝著圓的教室張望。','你一槍擊中牠。另一隻從欄杆後面探出頭來，歪著腦袋看你，彷彿什麼事也沒發生。',fx({crisis:-7,pol:3})]},
+  {n:'找沙耶香談心',d:'沙耶香的心更堅定',if:()=>S.sayaka.st==='human'||S.sayaka.st==='mg',run:()=>{S.sayaka.mind=cl(S.sayaka.mind+10);return[S.sayaka.st==='mg'?'你在走廊攔住沙耶香。她一臉戒備，但聽到你說「你做得很好」時，眼眶紅了一下。':'沙耶香抱怨你老是對圓擺臭臉。你沒反駁，只是請她多陪著圓。她哼了一聲，說那還用你講。',['r','沙耶香的心 +10'],fx({bond:2})]}},
+  {n:'到三年級找麻美',d:'麻美的信任上升',if:()=>S.mami.alive&&S.mami.met,run:()=>{tr(S.mami,10);return['麻美請你到她家喝紅茶。滿桌的蛋糕，她卻說：「好久沒有人陪我吃了。」','你沒有說出她會遇見的命運，只是提醒她：戰鬥時絕對不要大意。',['r','麻美的信任 +10']]}},
+ ],
+ [ // 放學
+  {n:'讀書',d:'學業大幅上升（學業 60 以上時戰鬥傷害 +10%）',run:()=>['你在圖書館待到閉館。熟悉的題目，熟悉的答案。至少在這裡，結局是確定的。',fx({study:10,hp:-3})]},
+  {n:'陪伴圓',d:'羈絆大幅上升，危機下降',run:()=>[pick(['你們去了河堤。圓說夕陽好漂亮，你看的卻是她的側臉。','你陪圓去買髮帶。她挑了一條紅色的，說很適合你。','圓邀你去她家吃晚餐。她的媽媽大聲說「歡迎！」，你一時不知道手該放哪裡。']),fx({bond:R(9,12),crisis:S.madoka.mg?0:-8,hp:5})]},
+  {n:'與圓一同狩獵',d:'圓很強，但她的寶石會污濁',if:()=>S.madoka.mg,dis:canFight,battle:()=>{S.bond=cl(S.bond+4);hunt(huntAllies.madoka(),0,'圓')}},
+  {n:'與麻美一同狩獵',d:'麻美會助攻，信任上升',if:()=>S.mami.alive&&S.mami.met,dis:canFight,battle:()=>{tr(S.mami,8);hunt(huntAllies.mami(),0,'麻美')}},
+  {n:'與杏子一同狩獵',d:'杏子會助攻，信任上升',if:()=>S.kyoko.alive&&S.kyoko.met,dis:canFight,battle:()=>{tr(S.kyoko,8);hunt(huntAllies.kyoko(),0,'杏子')}},
+  {n:'與沙耶香一同狩獵',d:'沙耶香的心更堅定',if:()=>S.sayaka.st==='mg',dis:canFight,battle:()=>{S.sayaka.mind=cl(S.sayaka.mind+8);hunt(huntAllies.sayaka(),0,'沙耶香')}},
+  {n:'獨自狩獵魔女',d:'取得悲嘆之種',dis:canFight,battle:()=>hunt([],0)},
+ ],
+ [ // 夜晚
+  {n:'休息',d:'恢復體力',run:()=>[pick(['你躺在空蕩蕩的公寓裡，牆上的投影一圈一圈轉著。','你數著時鐘的秒針，終於睡著了。夢裡圓在叫你的名字。']),fx({hp:30})]},
+  {n:'夜間狩獵魔女',d:'魔女更強',dis:canFight,battle:()=>hunt([],1)},
+  {n:'潛入軍事基地補給軍火',d:'軍火大幅上升，耗體力',dis:canFight,run:()=>[pick(['時間停止。你從自衛隊倉庫搬走了兩箱迫擊砲彈，連警衛的咖啡都還在冒熱氣。','你在港口的貨櫃間穿梭，把盾牌裡塞滿手榴彈與火箭筒。']),fx({arms:R(14,18),hp:-12,pol:4})]},
+  {n:'打電話給圓',d:'羈絆上升，危機下降',if:()=>S.f.phone,run:()=>[pick(['電話那頭傳來圓睡意朦朧的聲音：「焰同學？怎麼了？」你說，只是想聽聽她的聲音。','你們聊了半小時無關緊要的事。掛斷前她說：「明天見。」這三個字你反覆想了很久。']),fx({bond:6,crisis:S.madoka.mg?0:-4,hp:10})]},
+ ]
+];
+
+// ---------- story events ----------
+function mamiDies(pre,extra={}){
+  S.mami.alive=false;
+  return [...pre,'魔女褪去了玩偶的外殼，張開了巨大的嘴。一瞬間，一切都結束了。',['warn','巴麻美死去了。圓和沙耶香目睹了一切。'],fx({crisis:18,...extra})];
+}
+const EV={
+ '1-0':{text:()=>[META.loops?['q',`醫院的天花板。你又回來了。這是第 ${META.loops+1} 次。`]:null,'「我是曉美焰。請多指教。」','教室裡響起掌聲。你的目光越過所有人，停在第二排那個綁著粉紅色緞帶的女孩身上。','鹿目圓。這是你第幾次站在這裡看著她了？','下課鐘響，她一如往常地走過來，說保健委員要帶你去保健室。'],
+  ch:()=>[
+   {l:'冷淡地警告她',d:'「不要想著改變現在的自己。」',run:()=>['你在走廊上停下腳步，要她珍惜現在的家人與朋友，不要成為別的什麼。','圓一臉困惑地看著你。但她把這句話記住了。',fx({bond:2,crisis:-10})]},
+   {l:'溫柔地回應她',d:'「謝謝你，鹿目同學。」',run:()=>['你難得地笑了。圓驚訝地睜大眼睛，然後也跟著笑起來：「叫我圓就好啦。」',fx({bond:10})]},
+  ]},
+ '2-1':{text:()=>['放學後，你遠遠看見圓和沙耶香跟著一位金髮的學姊走向商店街。','巴麻美。她要帶兩個人參觀「魔法少女的工作」，就像每一次一樣。','這是她們與魔法世界最初的交集。'],
+  ch:()=>[
+   {l:'阻止她們跟去',d:'危機下降，麻美對你有戒心',run:()=>{S.mami.met=true;tr(S.mami,-5);return['你擋在三人面前。麻美瞇起眼睛：「你也是魔法少女吧？想獨占這片獵場？」','你沒有解釋。圓被沙耶香拉著離開了，頻頻回頭看你。',fx({crisis:-10,bond:-3}),['r','麻美的信任 -5']]}},
+   {l:'一起同行保護她們',d:'麻美信任大增，圓會看見魔女',run:()=>{S.mami.met=true;S.f.d2=1;tr(S.mami,15);return['你主動說要同行。麻美愣了一下，隨即優雅地笑了：「多一個人，總是好的。」','你們聯手打倒了一隻使魔。圓看著麻美的緞帶在空中綻開，眼裡閃著光。你知道那道光有多危險。',fx({crisis:6,bond:6}),['r','麻美的信任 +15']]}},
+  ]},
+ '3-1':{replace:true,text:()=>['醫院的停車場，一顆悲嘆之種正在孵化。','你記得這一天。結界裡全是甜點與藥瓶，而那隻看起來像玩偶的魔女，會在麻美最放鬆的那一刻露出真正的模樣。','圓和沙耶香已經跟著麻美進去了。'],
+  ch:()=>[
+   {l:'事先警告麻美',d:S.mami.trust>=30?'她信任你，會聽的':'信任不足，她可能不聽',run:()=>{
+     if(S.mami.trust>=30){tr(S.mami,15);return['你攔住麻美，只說了一句：「這隻魔女，不要靠得太近。」','她看著你的眼睛很久，點了點頭。戰鬥中，當魔女張開巨口的瞬間，麻美早已退到你身旁。你們一起把它轟成了碎片。',['r','麻美得救了！麻美的信任 +15'],fx({seeds:1,pol:6})]}
+     return mamiDies(['麻美笑著說：「謝謝你的關心，但我可是前輩喔。」她轉身走進結界深處。'])}},
+   {l:'衝進結界與麻美聯手',d:'戰鬥：5 回合內打倒魔女才能救下麻美',battle:true,run:()=>{
+     battle({name:'點心的魔女',hp:170,atk:7,turns:5,allies:[{n:'麻美',dmg:14+S.mami.trust/6}],
+       intro:'你衝進結界時，麻美正從容地舉起火槍。玩偶般的小魔女坐在高腳椅上，一動也不動。你知道它的「真正模樣」隨時會出現。',
+       after:next,
+       onEnd:r=>{
+         if(r==='win'){tr(S.mami,20);return['魔女張開巨口的前一刻，你的炸藥先一步把它撕成了碎片。','麻美跌坐在地上，緊緊抓著你的袖子，好一會兒說不出話。',['r','麻美得救了！麻美的信任 +20'],fx({seeds:1,pol:4})]}
+         if(r==='lose')S.hp=Math.max(S.hp,8);
+         return mamiDies([r==='timeout'?'你還差一點。玩偶魔女的身體裂開了。':'你被魔女的攻擊擊倒在地，眼睜睜看著麻美走向它。'],{pol:8});
+       }});}},
+   {l:'不介入',d:'保存體力，但……',run:()=>mamiDies(['你站在結界外，告訴自己這是為了保存戰力。'])},
+  ]},
+ '4-0':{text:()=>[S.mami.alive?'沙耶香整天都在發呆。午休時她問你：如果有一個願望可以實現，代價是成為魔法少女，你會怎麼選？':'麻美學姊的座位空著。沙耶香整天咬著嘴唇。午休時她小聲說：如果自己成為魔法少女，學姊就不會白白犧牲了吧？','你知道她想著的是醫院裡那個再也拉不了小提琴的男孩。'],
+  ch:()=>[
+   {l:'認真地勸她不要',d:'沙耶香的心 +15',run:()=>{S.sayaka.mind=cl(S.sayaka.mind+15);S.f.persuade=1;return['你告訴她：用願望換來的東西，不一定能換來對方的心。那個願望會一直跟著她，直到最後。','沙耶香瞪著你：「你又懂什麼？」可是她沒有走開。',['r','沙耶香的心 +15']]}},
+   {l:'尊重她的選擇',d:'她可能成為魔法少女',run:()=>['你說，那是她自己的人生。沙耶香有些意外地看了你一眼：「……原來你也會說人話嘛。」',fx({bond:3})]},
+  ]},
+ '5-2':{replace:true,when:()=>S.sayaka.st==='human',text:()=>S.sayaka.mind>=65&&S.f.persuade
+   ?['深夜，丘比出現在醫院的屋頂上。','沙耶香站在那裡很久，最後搖了搖頭：「……我想用自己的方式，陪他重新站起來。」','丘比沒有說話，轉身消失在月光裡。你在對面大樓的陰影中，鬆開了握緊的手。']
+   :['深夜，丘比出現在醫院的屋頂上。','沙耶香許下了願望：讓那個男孩的手再次能夠演奏。','光芒散去，她手上多了一顆藍色的靈魂寶石。你閉上眼睛。又是這樣。'],
+  ch:()=>[{l:'繼續',run:()=>{if(S.sayaka.mind>=65&&S.f.persuade){S.sayaka.st='safe';return[['r','沙耶香沒有訂下契約。'],fx({crisis:-8})]}S.sayaka.st='mg';return[['r','沙耶香成為了魔法少女。'],fx({crisis:8})]}}]},
+ '6-1':{replace:true,text:()=>{S.kyoko.met=true;return S.sayaka.st==='mg'
+   ?['廢棄的鐵道邊，一個咬著鯛魚燒的紅髮少女擋住了沙耶香。','「拿願望換來的力量，拿來做慈善？別笑死人了。」佐倉杏子的長槍抵在沙耶香的喉嚨前。','沙耶香不肯退讓。兩把武器同時亮了起來。']
+   :['你在神社的廢墟找到了佐倉杏子。她坐在斷掉的鳥居上吃著蘋果。','「見瀧原的獵場現在是你的？」她扔給你一顆蘋果，「說吧，找我幹嘛。」']},
+  ch:()=>S.sayaka.st==='mg'?[
+   {l:'介入調停',d:'雙方信任上升',run:()=>{tr(S.kyoko,15);S.sayaka.mind=cl(S.sayaka.mind+5);return['你停止時間，把兩人的武器都卸了下來。解除時停後，她們同時愣住。','「兩週後，瓦爾普吉斯之夜會來到這座城市。」你說，「我需要你們兩個都活著。」',['r','杏子的信任 +15　沙耶香的心 +5'],fx({pol:5})]}},
+   {l:'私下與杏子結盟',d:'杏子信任大增，沙耶香受傷',run:()=>{tr(S.kyoko,25);S.sayaka.mind=cl(S.sayaka.mind-10);return['你擋在杏子這一邊，冷冷地要沙耶香退下。沙耶香咬著牙離開了。','杏子吹了聲口哨：「你這人挺有意思的嘛。」',['r','杏子的信任 +25　沙耶香的心 -10']]}},
+   {l:'冷眼旁觀',d:'沙耶香受傷',run:()=>{S.sayaka.mind=cl(S.sayaka.mind-12);tr(S.kyoko,5);return['你沒有出手。沙耶香被打得遍體鱗傷，抬頭時正好看見站在一旁的你。','那個眼神，你很熟悉。',['r','沙耶香的心 -12　杏子的信任 +5']]}},
+  ]:[
+   {l:'坦白瓦爾普吉斯之夜',d:'杏子信任上升',run:()=>{tr(S.kyoko,20);return['你說出那隻魔女的名字：舞台裝置的魔女，瓦爾普吉斯之夜。不需要結界、一般人只會當成天災的最兇惡魔女。杏子沉默了一下，啃完最後一口蘋果。','「好吧。拿悲嘆之種當報酬，我就陪你玩玩。」',['r','杏子的信任 +20']]}},
+   {l:'只說需要幫手',d:'杏子信任小幅上升',run:()=>{tr(S.kyoko,8);return['杏子聳聳肩：「沒好處的事我可不做。」但她還是把聯絡方式寫在了你的手背上。',['r','杏子的信任 +8']]}},
+  ]},
+ '7-0':{when:()=>S.bond>=35,text:()=>['下課時，圓紅著臉遞給你一張紙條。上面寫著一串電話號碼。','「那個……如果焰同學晚上一個人覺得寂寞的話，可以打給我。」'],
+  ch:()=>[{l:'收下紙條',run:()=>{S.f.phone=1;return['你把紙條小心地夾進學生手冊裡。',['r','解鎖夜晚行動：打電話給圓'],fx({bond:4})]}}]},
+ '8-0':{when:()=>S.sayaka.st==='mg',text:()=>['沙耶香今天沒來上學。','你知道發生了什麼：她終於明白，靈魂寶石才是她真正的身體。而那個男孩，身邊已經有了別人。'],
+  ch:()=>[
+   {l:'翹課去找她',d:'減輕打擊',run:()=>{S.sayaka.mind=cl(S.sayaka.mind-20+(S.mami.alive?8:0));return['你在河堤找到了她。她把臉埋在膝蓋裡，說自己已經是殭屍了。','你坐在她旁邊，告訴她：被拯救過的人，記得的是她的手，而不是她的靈魂放在哪裡。'+(S.mami.alive?'麻美後來也趕到了，緊緊抱住她。':''),['r','沙耶香的心受到打擊，但你陪著她'],fx({study:-5,bond:3})]}},
+   {l:'讓她自己冷靜',d:'沙耶香的心 -25',run:()=>{S.sayaka.mind=cl(S.sayaka.mind-25);return['你決定不插手。有些事，只能自己跨過去。',['warn','沙耶香的心 -25']]}},
+  ]},
+ '9-2':{replace:true,when:()=>S.sayaka.st==='mg',text:()=>S.sayaka.mind<45
+   ?['深夜的車站月台，沙耶香的靈魂寶石已經黑得像墨水。','「我啊，真是個笨蛋呢。」她笑著說完這句話，寶石碎裂了。','巨大的人魚從她的身體裡升起，月台響起了一首沒有人演奏的交響曲。']
+   :['深夜，沙耶香在車站月台遇見了你。她的靈魂寶石有些混濁，但還亮著。','「欸，轉學生。」她把一顆悲嘆之種壓在寶石上，「……謝了。我還想再撐一下看看。」'],
+  ch:()=>[{l:'繼續',run:()=>{if(S.sayaka.mind<45){S.sayaka.st='witch';return[['warn','沙耶香魔女化了。'],fx({crisis:15,bond:-3})]}S.sayaka.mind=cl(S.sayaka.mind+10);return[['r','沙耶香撐過了最黑暗的夜晚。沙耶香的心 +10'],fx({crisis:-5})]}}]},
+ '10-1':{replace:true,when:()=>S.sayaka.st==='witch',text:()=>['杏子找上了你。她的眼睛紅紅的。','「那傢伙的魔女還在結界裡。我要去把她帶回來。就算是拖，也要把她拖回來。」','你知道這一趟，杏子不打算回來。'],
+  ch:()=>[
+   {l:'讓杏子一個人去',d:'杏子將與魔女同歸於盡',run:()=>{S.kyoko.alive=false;S.sayaka.st='dead';return['那天晚上，結界的方向傳來一聲巨響，然後一切歸於寂靜。','第二天，圓在學校哭了一整天。丘比坐在窗台上，看著她。',['warn','杏子與沙耶香都不在了。'],fx({crisis:18,bond:-5})]}},
+   {l:'與杏子一起進入結界',d:'戰鬥：6 回合內打倒，杏子才不會犧牲自己',battle:true,run:()=>{S.sayaka.st='dead';
+     battle({name:'人魚的魔女',hp:230,atk:11,turns:6,allies:[{n:'杏子',dmg:14+S.kyoko.trust/6}],
+       intro:'音樂廳般的結界裡，人魚模樣的魔女揮舞著長劍，背後是一整排沒有臉的樂團。杏子握緊長槍，不停喊著沙耶香的名字。',
+       after:next,
+       onEnd:r=>{
+         if(r==='win'){tr(S.kyoko,20);return['最後是你扣下了扳機。人魚的魔女在一聲長音中消散了。','杏子跪在消散的結界裡，很久很久沒有說話。然後她站起來說：「……瓦爾普吉斯之夜，算我一份。」',['r','杏子活了下來。杏子的信任 +20'],fx({crisis:6,seeds:1})]}
+         S.kyoko.alive=false;if(r==='lose')S.hp=Math.max(S.hp,8);
+         return['時間不夠了。杏子把你推出結界，回頭對你笑了一下。','「替我看好那個笨蛋的朋友啊。」結界在你身後崩塌了。',['warn','杏子沒能回來。'],fx({crisis:15,pol:10})];
+       }});}},
+  ]},
+ '11-2':{when:()=>S.bond>=40,text:()=>['晚上，圓傳訊息問你：「焰同學，你是不是一直在隱瞞什麼？」','你盯著螢幕很久。'],
+  ch:()=>[
+   {l:'坦白一切',d:S.bond>=70?'她會相信你':'羈絆不足，可能適得其反',run:()=>{if(S.bond>=70){S.f.truth=1;return['你約她到河堤，把所有事都說了出來：時間的輪迴、魔女的真相、還有每一次失去她的瞬間。','圓哭了。然後她握住你的手：「謝謝你，一直以來都在保護我。」'+(S.madoka.mg?'她看著自己的靈魂寶石，沒有再說話。':'「我答應你，不會和丘比訂契約。」'),fx({bond:15,crisis:S.madoka.mg?0:-30})]}return['你說了很多，但聽起來像一場荒唐的夢。圓困惑地說：「如果我能變成魔法少女的話，是不是就能幫上焰同學了？」','你說不出話來。',['warn','她聽錯了重點。'],fx({crisis:12,bond:3})]}},
+   {l:'繼續隱瞞',d:'什麼也不改變',run:()=>['你回覆：「沒什麼。早點睡。」','她傳了一個晚安的貼圖。']},
+  ]},
+ '12-0':{when:()=>!S.madoka.mg,text:()=>['午休時，你看見丘比坐在圓的課桌上。','「只要你願意，就能拯救所有人喔，鹿目圓。」牠的尾巴輕輕擺動。'],
+  ch:()=>[
+   {l:'當著圓的面擊落牠',d:'危機下降，但圓會嚇到',run:()=>['槍聲沒有響起。時間停止了，誰也沒聽見。在其他人眼裡，丘比只是憑空消失了。','但圓看見了你的眼神。',fx({crisis:-12,pol:6,bond:-2})]},
+   {l:'把圓拉走',d:'羈絆上升，危機小幅上升',run:()=>['你拉起圓的手，說要陪你去福利社。她嚇了一跳，但沒有掙開。',fx({crisis:4,bond:6})]},
+  ]},
+ '13-2':{replace:true,text:()=>['明天就是最後一天了。氣象預報說，後天會有罕見的超級颱風。','你知道那不是颱風，是魔女。一隻強大到能讓普通人的眼睛把她看成天災的魔女。','今晚，你只能做一件事。'],
+  ch:()=>[
+   {l:'召開作戰會議',d:allyCount()?`和 ${allyCount()} 位同伴擬定戰術（決戰時同伴傷害 ×1.3）`:'沒有同伴可以找了',dis:!allyCount(),run:()=>{S.f.council=1;return['你們在你的公寓攤開地圖，你標出瓦爾普吉斯之夜每一次出現的位置。','沒有人問你為什麼會知道。'+(S.kyoko.alive&&S.kyoko.met?'杏子把最後一盒巧克力棒分給每個人。':'')+(S.mami.alive?'麻美泡了一整壺紅茶。':''),['r','決戰時同伴傷害 ×1.3']]}},
+   {l:'陪在圓的身邊',d:'羈絆大增，危機大降',run:()=>['你敲了圓家的門。她穿著睡衣跑出來，什麼也沒問，就拉你坐在門前的台階上看星星。','「焰同學，等這一切結束，我們一起去看海吧。」',fx({bond:15,crisis:S.madoka.mg?0:-15,hp:15})]},
+   {l:'最後一次補給軍火',d:'軍火大增',run:()=>['你把整座軍火庫搬空了。油罐車、反艦飛彈、一整排迫擊砲。盾牌裡沉甸甸的。',fx({arms:22,hp:-10,pol:5})]},
+  ]},
+};
+
+// ---------- flow ----------
+function enter(){
+  if(checkEnd())return;
+  const k=S.day+'-'+S.phase,ev=EV[k];
+  if(ev&&!S.done[k]&&(!ev.when||ev.when())){
+    S.done[k]=1;
+    show(ev.text(),ev.ch().map(c=>({label:c.l,sub:c.d,dis:c.dis,fn:c.battle?c.run:()=>{show(c.run().filter(Boolean),cont(ev.replace?next:showActions))}})));
+  }else showActions();
+}
+function showActions(){
+  if(checkEnd())return;
+  const intro=[
+    ['又是一天的開始。教室裡的喧鬧聲，和每一次輪迴都一模一樣。','鐘聲響了。圓正趴在桌上和沙耶香說話。','窗外的雲走得很快。你在心裡默數剩下的天數。'],
+    ['放學的鐘聲響起。夕陽把走廊染成了橘紅色。','你收拾書包時，看見圓在門口朝你揮了揮手。','商店街的方向傳來微弱的魔力反應。'],
+    ['夜晚的見瀧原，高樓的燈光一盞盞熄滅。','月亮很亮。魔女最喜歡這樣的夜晚。','你回到空無一人的公寓，牆上的投影無聲地轉動著。'],
+  ][S.phase];
+  const p=[pick(intro)];
+  if(S.pol>=70)p.push(['warn','你的靈魂寶石已經相當混濁了。再這樣下去……']);
+  if(S.madoka.mg&&S.madoka.pol>=60)p.push(['warn','圓的靈魂寶石越來越暗了。她卻總是笑著說沒事。']);
+  if(!S.madoka.mg&&S.crisis>=70)p.push(['warn','丘比待在圓身邊的時間越來越長了。']);
+  if(S.hp<15)p.push(['warn','體力不足，無法戰鬥。']);
+  show(p,ACT[S.phase].filter(a=>!a.if||a.if()).map(a=>({label:a.n,sub:a.d,dis:a.dis&&a.dis(),fn:()=>{if(a.n.includes('圓'))S.f.saw=1;(a.battle||(()=>show(a.run().filter(Boolean),cont(next))))()}})));
+}
+function next(){
+  S.phase++;
+  if(S.phase>2){
+    S.phase=0;
+    S.pol=cl(S.pol+3);S.hp=cl(S.hp+5);
+    if(S.madoka.mg)S.madoka.pol=cl(S.madoka.pol+7);
+    else S.crisis=cl(S.crisis+4+Math.floor(S.day/4)+(S.mami.alive?0:2));
+    // 羈絆會自然流失；當天沒有和圓相處，流失更多
+    S.bond=cl(S.bond-(S.f.saw?2:6)-(S.bond>=80?2:0));S.f.saw=0;
+    S.day++;
+    if(S.day>14){S.day=14;return walpurgis()}
+  }
+  enter();
+}
+function checkEnd(){
+  if(S.pol>=100){despair('pol');return true}
+  if(S.madoka.mg&&S.madoka.pol>=100){ending('E5');return true}
+  if(!S.madoka.mg&&S.crisis>=100){despair('contract');return true}
+  return false;
+}
+
+// ---------- despair ----------
+const RW={label:'發動時間倒轉',sub:'轉動盾牌裡的沙漏，回到一個月前的病床上',main:true,fn:()=>rewind()};
+function despair(kind){
+  S.f.desp=kind;save();
+  if(kind==='pol') return show([
+    '你的靈魂寶石裡，最後一點紫色的光正在熄滅。黑色從寶石的裂縫裡滲出來，像墨水滴進水裡。',
+    '你感覺到自己正在變成別的東西。',
+    ['warn','現在還來得及。用最後一點魔力，轉動那個沙漏。']],
+    [RW,{label:'閉上眼睛',sub:'不再掙扎',fn:()=>ending('E7')}]);
+  if(kind==='contract') return show([
+    '放學後，你在河堤看見了粉紅色的光。',
+    '圓站在光的中央，丘比坐在她腳邊。她的願望是：讓焰同學不必再一個人戰鬥。',
+    ['q','「對不起，沒有先跟你商量。可是，我也想保護你。」'],
+    '她手上多了一顆粉紅色的靈魂寶石。你很清楚這條路的盡頭是什麼。',
+    ['warn','你的手已經按在了盾牌上。']],
+    [RW,{label:'和她並肩作戰',sub:'圓會成為強大的戰友，但她的寶石會一天天污濁',fn:()=>{S.madoka.mg=true;S.madoka.pol=10;S.f.desp=0;show(['你沒有轉動沙漏。','圓握住了你的手。從今天起，你們一起戰鬥。',['r','圓成為了魔法少女。'],['warn','圓的靈魂寶石每天都會污濁，記得分給她悲嘆之種。']],cont(showActions))}}]);
+  if(kind==='god') return show([
+    '瓦爾普吉斯之夜翻轉成了正位。整座城市被掀了起來。',
+    '圓從避難所走了出來。她沒有在發抖。',
+    ['q','「焰，你為了我重來了好多次吧。每一次的你，我都想起來了一點點。」'],
+    '丘比在她身旁說：鹿目圓身上纏繞的龐大因果，是你一次次倒轉時間的結果。你繞得越多次，她能實現的願望就越大。大到足以改寫這個宇宙的規則。',
+    ['q','「所以這一次，換我來保護你。我已經想好願望了。」'],
+    '她知道一切。知道靈魂寶石，知道魔女，知道契約的盡頭是什麼。即使這樣，她還是對你笑了。'],
+    [{label:'相信她，放開手',sub:'讓圓許下她的願望',fn:()=>ending('E4')},{...RW,label:'不行！發動時間倒轉',sub:'無論重來多少次，都要找到另一條路'}]);
+  if(kind==='lose') return show([
+    '瓦爾普吉斯之夜翻轉成了正位。整片大地被掀了起來，你的盾牌上布滿裂痕。',
+    S.bond>=75&&S.f.truth?'避難所的方向，圓望著你。她好像想說些什麼，最後還是沒有開口。她身上的因果，似乎還不夠多。':null,
+    '你的手按在盾牌上。'],
+    [RW,{label:'戰到最後一刻',sub:'不再逃回過去',fn:()=>ending('E8')}]);
+}
+function rewind(){
+  if(!META.got.includes('E6'))META.got.push('E6');
+  META.loops++;saveMeta();
+  try{localStorage.removeItem(KEY)}catch(e){}
+  S=null;B=null;
+  $('#rwN').textContent=`第 ${META.loops+1} 次`;
+  show$('game');$('#rw').classList.remove('hide');
+  setTimeout(()=>{$('#rw').classList.add('hide');newGame()},2800);
+}
+
+// ---------- Walpurgis ----------
+function walpurgis(){
+  if(!S.f.walp)S.hp=cl(S.hp+40);
+  S.f.walp=1;S.phase=2;save();
+  const allies=[];
+  if(S.madoka.mg)allies.push({n:'圓',dmg:30,madoka:true});
+  if(S.mami.alive&&S.mami.met)allies.push({n:'麻美',dmg:12+S.mami.trust/6});
+  if(S.kyoko.alive&&S.kyoko.met)allies.push({n:'杏子',dmg:12+S.kyoko.trust/6});
+  if(S.sayaka.st==='mg')allies.push({n:'沙耶香',dmg:9+S.sayaka.mind/10});
+  show(['第十五天。天空裂開了。','巨大的齒輪在雲層中旋轉。齒輪下倒懸著一個穿著禮服的人影，笑聲刺耳。','舞台裝置的魔女，瓦爾普吉斯之夜。她不需要結界，光是經過，就能把一座城市夷為平地。在普通人眼裡，她只是一場超級颱風。',
+    allies.length?`你身旁站著：${allies.map(a=>a.n).join('、')}。`:'你的身旁，一個人也沒有。',
+    ['warn','在她翻轉成正位之前（12 回合內）打倒她。']],
+    [{label:'開戰',main:true,fn:()=>battle({name:'瓦爾普吉斯之夜',hp:540,atk:8,boss:true,turns:12,allies,
+      intro:'你從盾牌裡拉出第一具火箭筒。這一次，絕對不會輸。',
+      event:S.madoka.mg?null:{turn:6,run:madokaAppears},
+      onEnd:walpEnd})}]);
+}
+function madokaAppears(){
+  show(['爆炸與火光之中，你瞥見避難所的方向。圓跑了出來，丘比就在她的肩上。',['q','「焰同學！我也想幫忙！」']],[
+    {label:'大喊要她回去',sub:S.bond>=50?'她會聽你的':'她不一定會聽',fn:()=>{if(S.bond<50)S.crisis=cl(S.crisis+30);B&&B.log.push(S.bond>=50?'圓咬著嘴唇，轉身跑回了避難所。':'圓沒有離開。丘比在她耳邊說著什麼。');afterMadoka()}},
+    {label:'專注於戰鬥',sub:'不分心，但丘比會趁機接近她',fn:()=>{S.crisis=cl(S.crisis+18);B.log.push('你沒有回頭。');afterMadoka()}},
+  ]);
+}
+function afterMadoka(){
+  if(S.crisis>=100){B=null;return walpEnd('contract')}
+  resumeBattle();
+}
+function walpEnd(r){
+  S.f.walp=1;
+  if(r==='win'){
+    if(S.madoka.mg){
+      if(S.seeds>0) return void ending('E9');
+      return void ending('E5');
+    }
+    const alive=(S.mami.alive?1:0)+(S.kyoko.alive&&S.kyoko.met?1:0)+(['mg','safe','human'].includes(S.sayaka.st)?1:0);
+    return void ending(S.bond>=70?(alive>=2?'E1':'E2'):'E3');
+  }
+  // lost or Madoka contracted mid-battle
+  if(S.madoka.mg)return void ending('E5');
+  if(S.bond>=75&&S.f.truth&&META.loops>=GOD_LOOPS)return void despair('god');
+  if(r==='contract'||S.crisis>=60)return void ending('E10');
+  despair('lose');
+}
+
+// ---------- endings ----------
+const END={
+ E1:{k:'真結局',t:'約定的黎明',p:['最後一枚飛彈貫穿了巨大的齒輪。瓦爾普吉斯之夜在晨光中崩解，化成無數閃亮的碎片。','你倒在積水的廣場上，聽見好多人喊你的名字。麻美、杏子、沙耶香，還有圓。她哭著撲進你的懷裡。','「焰同學，你看，是早上了喔。」','你抬起頭。這是你第一次看見四月之後的天空。']},
+ E2:{k:'好結局',t:'雨過天晴',p:['瓦爾普吉斯之夜被擊退了。代價是，你失去了一些不該失去的人。','但圓還活著，沒有訂下契約，此刻正撐著傘朝你跑來。','「我們一起，把她們的份也活下去吧。」','你握住了她伸出的手。沙漏，不必再轉動了。']},
+ E3:{k:'普通結局',t:'無名的守護者',p:['瓦爾普吉斯之夜消散了。城市以為那只是一場颱風。','圓平安無事。她在避難所裡和家人抱在一起，沒有朝你的方向看一眼。對她來說，你只是一個不太說話的轉學生。','這樣就夠了。你對自己這麼說。','你轉身離開，靈魂寶石在口袋裡，安靜地發著光。']},
+ E4:{k:'隱藏結局',t:'圓環之理',hidden:true,p:['「丘比，我決定好我的願望了。」','圓的願望是：在所有魔女誕生之前，親手把她們消滅。不只這座城市，不只這個時代。過去、現在、未來，所有宇宙裡的所有魔女。','丘比第一次露出近似困惑的樣子。這樣的願望違反了因果，牠說，她會變成一個概念，再也不是人類。圓只是點了點頭。','粉紅色的光從天空落下。光芒中，一支箭射穿了瓦爾普吉斯之夜，舞台裝置的魔女在半空中化成了光。接著，世界上每一個即將墮落的魔法少女身旁，都有一雙溫柔的手伸了過去。','在時間與空間之外的地方，你最後一次見到了她。她把頭上的紅色髮帶解下來，放在你手裡。','「焰，我一直都在喔。在你戰鬥的每一個地方。」','宇宙被改寫了。沒有人記得鹿目圓。她的家人、沙耶香、班上的同學，都不記得。只有你記得。','你把紅色髮帶繫在頭上，走進了新世界的夜色裡。這個世界仍然有需要戰鬥的東西。但你知道，總有一天她會來接你。']},
+ E5:{k:'壞結局',t:'救濟的魔女',rw:true,p:['你們並肩戰鬥了很久。圓總是笑著，把自己分到的悲嘆之種塞給你。','然後，在你面前，她的靈魂寶石變得漆黑。','比瓦爾普吉斯之夜更巨大的魔女升上天空。她想把世界上所有的悲傷都收進自己的結界裡，於是開始把整個世界一點一點吸了進去。','你看著那片粉紅色的黑暗。這一次，又沒能救她。']},
+ E6:{k:'輪迴',t:'再一次',p:['你轉動了沙漏。']},
+ E7:{k:'壞結局',t:'漆黑的沙漏',p:['靈魂寶石的最後一絲光芒熄滅了。','你沒有時間轉動沙漏。黑色的齒輪從你的身體裡湧出，一個不斷重複同一天的魔女誕生了。','她的結界永遠停在四月某個早晨的教室，粉紅色緞帶的女孩永遠坐在第二排。','沒有人能再救她了。也沒有人能再救你。']},
+ E8:{k:'壞結局',t:'最後一發子彈',p:['你沒有轉動沙漏。','你把盾牌裡剩下的所有東西都丟了出去，直到只剩一把手槍。最後一發子彈射向天空，然後瓦爾普吉斯之夜翻轉成了正位。','風停了以後，見瀧原變成了一片廢墟。圓在避難所的瓦礫中找到了你的髮帶。','她抱著那條髮帶哭了很久。白色的生物從瓦礫堆後面走了出來，坐在她身邊，靜靜地等待著。']},
+ E9:{k:'壞結局',t:'最後的悲嘆之種',rw:true,p:['瓦爾普吉斯之夜消散了。你和圓並肩躺在積水的瓦礫上，兩顆靈魂寶石都已經黑得看不見光。','「欸，焰。我騙了你喔。」圓從口袋裡拿出最後一顆悲嘆之種，壓在你的寶石上。紫色的光亮了回來。','「你能回到過去吧？那就去救那個傻傻被丘比騙的我。」她把自己漆黑的寶石放在你手裡。「還有，我不想變成魔女。」','你舉起了槍。槍聲之後，雨下了很久。你答應她了：無論重來多少次，都一定要救她。']},
+ E10:{k:'壞結局',t:'最強的魔女',rw:true,p:['粉紅色的光從避難所的方向升起。圓訂下了契約。','她只射出了一箭。舞台裝置的魔女，有史以來最兇惡的魔女，在那一箭之下連聲音都沒能發出就消失了。','然後，丘比用一如往常的語氣說：以她的潛能，她會成為最強大的魔女，大概十天就能毀滅這顆星球。','圓的靈魂寶石開始發黑。你明白了。她這麼強，是因為你一次又一次地倒轉了時間。']},
+};
+const ORDER=['E1','E2','E3','E4','E5','E6','E7','E8','E9','E10'];
+let lastEnd=null;
+function ending(id){
+  const e=END[id];lastEnd=id;
+  if(!META.got.includes(id))META.got.push(id);
+  saveMeta();
+  try{localStorage.removeItem(KEY)}catch(x){}
+  B=null;
+  $('#endKind').textContent=e.k;$('#endT').textContent=e.t;
+  $('#endText').innerHTML=e.p.map(x=>`<p>${x}</p>`).join('');
+  $('#gal').innerHTML=ORDER.map(o=>`<div class="${META.got.includes(o)?'got':''} ${o===id?'cur':''}">${META.got.includes(o)?END[o].t:END[o].hidden?'？？？（隱藏）':'？？？'}</div>`).join('');
+  $('#bLoop').textContent=e.rw?'發動時間倒轉':'開始新的輪迴';
+  show$('end');
+}
+
+// ---------- title ----------
+function title(){
+  let has=false;try{has=!!localStorage.getItem(KEY)}catch(e){}
+  $('#bCont').classList.toggle('hide',!has);
+  const k=Math.min(META.loops,GOD_LOOPS);
+  $('#loopinfo').textContent=META.loops?`已經歷 ${META.loops} 次輪迴・見證 ${META.got.length}/${ORDER.length} 個結局・纏繞在圓身上的因果 ${'●'.repeat(k)}${'○'.repeat(GOD_LOOPS-k)}`:'';
+  show$('title');
+}
+$('#bNew').addEventListener('click',newGame);
+$('#bCont').addEventListener('click',()=>{try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S)return newGame();S.madoka=S.madoka||{mg:false,pol:0};show$('game');S.f.desp?despair(S.f.desp):S.f.walp?walpurgis():enter()});
+$('#bHow').addEventListener('click',()=>$('#how').classList.remove('hide'));
+$('#bHowX').addEventListener('click',()=>$('#how').classList.add('hide'));
+$('#bLoop').addEventListener('click',()=>{if(END[lastEnd]&&END[lastEnd].rw)return rewind();META.loops++;saveMeta();newGame()});
+$('#bTitle').addEventListener('click',title);
+$('#bSeed').addEventListener('click',()=>{if(!S||!S.seeds)return;S.seeds--;S.pol=cl(S.pol-35);if(B)bDraw();else render();save()});
+title();
+}
+</script>
+</body>
+</html>
