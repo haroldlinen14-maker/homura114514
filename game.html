@@ -206,7 +206,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <li>使用魔法與戰鬥會讓<b>靈魂寶石污濁</b>，到 100% 焰會墮落。狩獵魔女得到的<b>悲嘆之種</b>可以隨時淨化。</li>
     <li><b>軍火</b>是焰的主要戰力。麻美、沙耶香、杏子能否活到最後，決定瓦爾普吉斯之夜的勝算。</li>
     <li>瓦爾普吉斯之夜是舞台裝置的魔女，有史以來最兇惡的魔女。普通人只會把她當成一場超級颱風。</li>
-    <li><b>戰鬥</b>是回合制：手槍不耗資源；爆破要消耗軍火；時間停止後可以馬上在停止的時間裡攻擊，傷害 1.8 倍、魔女那一回合無法反擊，但同伴也會被一起凍結，而且會污濁靈魂寶石。魔女蓄力時記得防禦或停止時間。同伴會自動攻擊。</li>
+    <li><b>戰鬥</b>是回合制：手槍不耗資源；爆破要消耗軍火；時間停止後可以馬上在停止的時間裡攻擊，傷害 1.8 倍、魔女那一回合無法反擊，但同伴也會被一起凍結，而且會污濁靈魂寶石。魔女蓄力時記得防禦或停止時間。同伴會自動攻擊；同伴的信任（沙耶香是「心」）到 40 以上，傷害就會開始提升，越高越強。</li>
     <li>某些戰鬥有回合限制：醫院的魔女要在麻美出事前打倒；瓦爾普吉斯之夜會在第 12 回合翻轉成正位。</li>
     <li>走到絕境時，你可以<b>發動時間倒轉</b>，帶著一點軍火回到第 1 天。但每倒轉一次，圓身上纏繞的因果就會更重。</li>
     <li>如果圓訂下了契約，你們會並肩作戰，但她的靈魂寶石也會開始污濁……</li>
@@ -222,6 +222,9 @@ const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const cl=v=>Math.max(0,Math.min(100,Math.round(v)));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const KEY='homura14_v1';
+// 同伴傷害：信任（沙耶香為「心」）達到 TRUST_T 之前只有基本傷害，之後每多 1 點信任多 k 點傷害
+const TRUST_T=40;
+const TB=(t,base,k)=>base+Math.max(0,t-TRUST_T)*k;
 const GOD_LOOPS=4; // 第五次輪迴起，因果量才足以讓圓成為概念
 let META={loops:0,got:[]};
 try{const m=JSON.parse(localStorage.getItem(KEY+'_meta'));if(m)META=m}catch(e){}
@@ -258,9 +261,9 @@ function render(){
   const sy={human:['一般人',''],mg:['魔法少女','good'],witch:['已魔女化','bad'],dead:['已逝','bad'],safe:['一般人（安心）','good']}[S.sayaka.st];
   $('#allies').innerHTML=
     `<div class="ally"><span>鹿目圓</span><span class="s ${S.madoka.mg?'bad':'good'}">${S.madoka.mg?'魔法少女・污濁 '+S.madoka.pol+'%':'一般人'}</span></div>`+
-    `<div class="ally"><span>巴麻美</span><span class="s ${S.mami.alive?'good':'bad'}">${!S.mami.alive?'已逝':S.mami.met?'信任 '+S.mami.trust:'未相識'}</span></div>`+
-    `<div class="ally"><span>美樹沙耶香</span><span class="s ${sy[1]}">${sy[0]}${S.sayaka.st==='mg'?'・心 '+S.sayaka.mind:''}</span></div>`+
-    `<div class="ally"><span>佐倉杏子</span><span class="s ${S.kyoko.alive?'good':'bad'}">${!S.kyoko.alive?'已逝':S.kyoko.met?'信任 '+S.kyoko.trust:'未相識'}</span></div>`;
+    `<div class="ally"><span>巴麻美</span><span class="s ${S.mami.alive?'good':'bad'}">${!S.mami.alive?'已逝':S.mami.met?'信任 '+S.mami.trust+(S.mami.trust>=TRUST_T?'・傷害強化':''):'未相識'}</span></div>`+
+    `<div class="ally"><span>美樹沙耶香</span><span class="s ${sy[1]}">${sy[0]}${S.sayaka.st==='mg'?'・心 '+S.sayaka.mind+(S.sayaka.mind>=TRUST_T?'・傷害強化':''):''}</span></div>`+
+    `<div class="ally"><span>佐倉杏子</span><span class="s ${S.kyoko.alive?'good':'bad'}">${!S.kyoko.alive?'已逝':S.kyoko.met?'信任 '+S.kyoko.trust+(S.kyoko.trust>=TRUST_T?'・傷害強化':''):'未相識'}</span></div>`;
 }
 function paint(html,choices){
   render();
@@ -374,9 +377,9 @@ function hunt(allies,night,label){
     }});
 }
 const huntAllies={
-  mami:()=>[{n:'麻美',dmg:9+S.mami.trust/8}],
-  kyoko:()=>[{n:'杏子',dmg:9+S.kyoko.trust/8}],
-  sayaka:()=>[{n:'沙耶香',dmg:7+S.sayaka.mind/12}],
+  mami:()=>[{n:'麻美',dmg:TB(S.mami.trust,10,.3)}],
+  kyoko:()=>[{n:'杏子',dmg:TB(S.kyoko.trust,10,.3)}],
+  sayaka:()=>[{n:'沙耶香',dmg:TB(S.sayaka.mind,8,.25)}],
   madoka:()=>[{n:'圓',dmg:22,madoka:true}],
 };
 
@@ -446,7 +449,7 @@ const EV={
      if(S.mami.trust>=30){tr(S.mami,15);return['你攔住麻美，只說了一句：「這隻魔女，不要靠得太近。」','她看著你的眼睛很久，點了點頭。戰鬥中，當魔女張開巨口的瞬間，麻美早已退到你身旁。你們一起把它轟成了碎片。',['r','麻美得救了！麻美的信任 +15'],fx({seeds:1,pol:6})]}
      return mamiDies(['麻美笑著說：「謝謝你的關心，但我可是前輩喔。」她轉身走進結界深處。'])}},
    {l:'衝進結界與麻美聯手',d:'戰鬥：5 回合內打倒魔女才能救下麻美',battle:true,run:()=>{
-     battle({name:'點心的魔女',hp:170,atk:7,turns:5,allies:[{n:'麻美',dmg:14+S.mami.trust/6}],
+     battle({name:'點心的魔女',hp:170,atk:7,turns:5,allies:[{n:'麻美',dmg:TB(S.mami.trust,16,.35)}],
        intro:'你衝進結界時，麻美正從容地舉起火槍。玩偶般的小魔女坐在高腳椅上，一動也不動。你知道它的「真正模樣」隨時會出現。',
        after:next,
        onEnd:r=>{
@@ -497,7 +500,7 @@ const EV={
    {l:'讓杏子一個人去',d:'杏子將與魔女同歸於盡',run:()=>{S.kyoko.alive=false;S.sayaka.st='dead';return['那天晚上，結界的方向傳來一聲巨響，然後一切歸於寂靜。','第二天，圓在學校哭了一整天。丘比坐在窗台上，看著她。',['warn','杏子與沙耶香都不在了。'],fx({crisis:18,bond:-5})]}},
    {l:'與杏子一起進入結界',d:'戰鬥：6 回合內打倒，杏子才不會犧牲自己',battle:true,run:()=>{S.sayaka.st='dead';
      if(S.mami.alive&&S.mami.met)S.f.mamiSaw=1;
-     battle({name:'人魚的魔女',hp:S.f.mamiSaw?280:230,atk:11,turns:6,allies:[{n:'杏子',dmg:14+S.kyoko.trust/6},...(S.f.mamiSaw?[{n:'麻美',dmg:12+S.mami.trust/8}]:[])],
+     battle({name:'人魚的魔女',hp:S.f.mamiSaw?280:230,atk:11,turns:6,allies:[{n:'杏子',dmg:TB(S.kyoko.trust,16,.35)},...(S.f.mamiSaw?[{n:'麻美',dmg:TB(S.mami.trust,14,.3)}]:[])],
        intro:'音樂廳般的結界裡，人魚模樣的魔女揮舞著長劍，背後是一整排沒有臉的樂團。杏子握緊長槍，不停喊著沙耶香的名字。'+(S.f.mamiSaw?'麻美也跟來了。她看著那隻魔女，臉色越來越白。':''),
        after:next,
        onEnd:r=>{
@@ -620,9 +623,9 @@ function walpurgis(){
   S.f.walp=1;S.phase=2;save();
   const allies=[];
   if(S.madoka.mg)allies.push({n:'圓',dmg:320,madoka:true});
-  if(S.mami.alive&&S.mami.met)allies.push({n:'麻美',dmg:80+S.mami.trust*1.5});
-  if(S.kyoko.alive&&S.kyoko.met)allies.push({n:'杏子',dmg:80+S.kyoko.trust*1.5});
-  if(S.sayaka.st==='mg')allies.push({n:'沙耶香',dmg:60+S.sayaka.mind*1.2});
+  if(S.mami.alive&&S.mami.met)allies.push({n:'麻美',dmg:TB(S.mami.trust,90,4)});
+  if(S.kyoko.alive&&S.kyoko.met)allies.push({n:'杏子',dmg:TB(S.kyoko.trust,90,4)});
+  if(S.sayaka.st==='mg')allies.push({n:'沙耶香',dmg:TB(S.sayaka.mind,70,3)});
   show(['第十五天。天空裂開了。','巨大的齒輪在雲層中旋轉。齒輪下倒懸著一個穿著禮服的人影，笑聲刺耳。','舞台裝置的魔女，瓦爾普吉斯之夜。她不需要結界，光是經過，就能把一座城市夷為平地。在普通人眼裡，她只是一場超級颱風。',
     allies.length?`你身旁站著：${allies.map(a=>a.n).join('、')}。`:'你的身旁，一個人也沒有。',
     `你的靈魂寶石污濁 ${S.pol}%，身上有 ${S.seeds} 顆悲嘆之種。`+(S.pol>=50&&S.seeds?'開戰前先淨化一下吧。':''),
