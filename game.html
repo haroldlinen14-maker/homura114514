@@ -549,7 +549,7 @@ function next(){
     S.phase=0;
     S.pol=cl(S.pol+3);S.hp=cl(S.hp+5);
     if(S.madoka.mg)S.madoka.pol=cl(S.madoka.pol+7);
-    else S.crisis=cl(S.crisis+4+Math.floor(S.day/4)+(S.mami.alive?0:2));
+    else S.crisis=cl(S.crisis+6+Math.floor(S.day/3)+(S.mami.alive?0:3));
     // 羈絆會自然流失；當天沒有和圓相處，流失更多
     S.bond=cl(S.bond-(S.f.saw?2:6)-(S.bond>=80?2:0));S.f.saw=0;
     S.day++;
