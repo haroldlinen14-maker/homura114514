@@ -526,8 +526,7 @@ function enter(){
   if(checkEnd())return;
   const k=S.day+'-'+S.phase,ev=EV[k];
   if(ev&&!S.done[k]&&(!ev.when||ev.when())){
-    S.done[k]=1;
-    show(ev.text(),ev.ch().map(c=>({label:c.l,sub:c.d,dis:c.dis,fn:c.battle?c.run:()=>{const r=c.run();show(r.filter(Boolean),r.ch||cont(ev.replace?next:showActions))}})));
+    show(ev.text(),ev.ch().map(c=>({label:c.l,sub:c.d,dis:c.dis,fn:c.battle?()=>{S.done[k]=1;c.run()}:()=>{S.done[k]=1;const r=c.run();show(r.filter(Boolean),r.ch||cont(ev.replace?next:showActions))}})));
   }else showActions();
 }
 function showActions(){
