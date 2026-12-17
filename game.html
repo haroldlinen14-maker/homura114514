@@ -144,6 +144,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .bst span.hot{border-color:var(--red);color:var(--red);font-weight:700}
 .bst span.ts{border-color:var(--vio);color:var(--vio);font-weight:700}
 .blog{border-top:1px solid var(--line);padding-top:10px}
+.gw{margin:0 0 10px!important;padding:8px 12px;border-radius:10px;border:1px solid var(--red);color:var(--red);font-size:15px;font-weight:500}
 .blog p{margin:0 0 6px!important;font-size:15px}
 .blog p:last-child{color:var(--ink);font-weight:500}
 .blog p:not(:last-child){color:var(--mute)}
@@ -302,11 +303,15 @@ function bDraw(){
   if(B.flip)tags.push('<span class="hot">正在翻轉</span>');
   if(B.allies.length)tags.push(`<span>同伴：${B.allies.map(a=>a.n).join('、')}</span>`);
   const big=B.boss?6:4;
-  paint(`<div class="bh"><b>${B.name}</b><span>${Math.max(0,Math.ceil(B.hp))} / ${B.max}</span></div><div class="bhp"><div style="width:${pct}%"></div></div><div class="bst">${tags.join('')}</div><div class="blog">${B.log.slice(-5).map(l=>`<p>${l}</p>`).join('')}</div>`,[
+  const gem=[`<span class="${S.pol>=60?'hot':''}">你的靈魂寶石污濁 ${S.pol}%</span>`,`<span>悲嘆之種 ×${S.seeds}</span>`];
+  if(S.madoka.mg&&B.allies.some(a=>a.madoka))gem.push(`<span class="${S.madoka.pol>=60?'hot':''}">圓的污濁 ${S.madoka.pol}%</span>`);
+  const warn=S.pol>=60?(S.seeds?`<p class="gw">寶石已經很混濁了。趁現在用悲嘆之種淨化吧，不會消耗回合。</p>`:`<p class="gw">寶石已經很混濁了，可是你身上沒有悲嘆之種。時間停止要省著用。</p>`):'';
+  paint(`<div class="bh"><b>${B.name}</b><span>${Math.max(0,Math.ceil(B.hp))} / ${B.max}</span></div><div class="bhp"><div style="width:${pct}%"></div></div><div class="bst">${tags.join('')}</div><div class="bst">${gem.join('')}</div>${warn}<div class="blog">${B.log.slice(-5).map(l=>`<p>${l}</p>`).join('')}</div>`,[
     {label:'手槍射擊',sub:'傷害小，不消耗資源',fn:()=>bAct('gun')},
     {label:'爆破攻擊',sub:`軍火 -${big}，傷害大`,dis:S.arms<big,fn:()=>bAct('bomb')},
     {label:'時間停止',sub:'停止時間後立刻攻擊：傷害 ×1.8，魔女這回合無法反擊。同伴也會一起被凍結。污濁 +10',dis:B.next18,fn:()=>bAct('stop')},
     {label:'防禦閃避',sub:'普通攻擊傷害 -35%，蓄力攻擊 -55%',dis:B.next18,fn:()=>bAct('def')},
+    ...(S.seeds&&S.pol>0?[{label:`使用悲嘆之種（剩 ${S.seeds} 顆）`,sub:'淨化靈魂寶石，污濁 -35，不消耗回合',fn:()=>{S.seeds--;S.pol=cl(S.pol-35);B.log.push('你把悲嘆之種壓在靈魂寶石上，紫色的光亮了回來。');bDraw()}}]:[]),
     ...(B.boss?[{label:'油罐車衝撞',sub:'僅一次，軍火 -20，毀滅性傷害',dis:!B.tanker||S.arms<20,fn:()=>bAct('tank')}]:[]),
     ...(!B.boss&&!B.turns?[{label:'撤退',sub:'放棄戰鬥，污濁 +5',fn:()=>bEnd('run')}]:[]),
   ]);
@@ -620,6 +625,7 @@ function walpurgis(){
   if(S.sayaka.st==='mg')allies.push({n:'沙耶香',dmg:60+S.sayaka.mind*1.2});
   show(['第十五天。天空裂開了。','巨大的齒輪在雲層中旋轉。齒輪下倒懸著一個穿著禮服的人影，笑聲刺耳。','舞台裝置的魔女，瓦爾普吉斯之夜。她不需要結界，光是經過，就能把一座城市夷為平地。在普通人眼裡，她只是一場超級颱風。',
     allies.length?`你身旁站著：${allies.map(a=>a.n).join('、')}。`:'你的身旁，一個人也沒有。',
+    `你的靈魂寶石污濁 ${S.pol}%，身上有 ${S.seeds} 顆悲嘆之種。`+(S.pol>=50&&S.seeds?'開戰前先淨化一下吧。':''),
     ['warn','在她翻轉成正位之前（12 回合內）打倒她。她的力量超乎想像，一個人絕對贏不了。']],
     [{label:'開戰',main:true,fn:()=>battle({name:'瓦爾普吉斯之夜',hp:5400,atk:8,boss:true,turns:12,allies,
       intro:'你從盾牌裡拉出第一具火箭筒。這一次，絕對不會輸。',
